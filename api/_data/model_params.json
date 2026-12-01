@@ -1,0 +1,92 @@
+{
+  "model_type": "LogisticRegression",
+  "classes": [
+    0,
+    1
+  ],
+  "intercept": -0.11418630932559197,
+  "coef": [
+    0.12090998256926745,
+    0.045513217017764125,
+    -0.15753860428482921,
+    0.13617605757484988,
+    0.12077871707997322,
+    0.04370907905572335,
+    -0.15389406598717106,
+    0.2435815217553738,
+    -0.11739269879791324,
+    -0.23637380988890794,
+    0.8208500895297325,
+    -0.19326415927469706,
+    -0.7377709171864845
+  ],
+  "feature_names_out": [
+    "num__age",
+    "num__income",
+    "num__tenure_years",
+    "num__monthly_spend",
+    "num__support_calls",
+    "cat__gender_Female",
+    "cat__gender_Male",
+    "cat__plan_Basic",
+    "cat__plan_Premium",
+    "cat__plan_Standard",
+    "cat__contract_Month-to-month",
+    "cat__contract_One year",
+    "cat__contract_Two year"
+  ],
+  "numeric_features": [
+    "age",
+    "income",
+    "tenure_years",
+    "monthly_spend",
+    "support_calls"
+  ],
+  "numeric_medians": [
+    43.0,
+    54609.0,
+    5.0,
+    63.08,
+    2.0
+  ],
+  "scaler_means": [
+    43.604166666666664,
+    54127.96041666667,
+    4.989583333333333,
+    63.437895833333336,
+    1.8770833333333334
+  ],
+  "scaler_scales": [
+    15.255790681100589,
+    17574.370238494554,
+    3.0987053468164554,
+    22.48025544666881,
+    1.3736720228602202
+  ],
+  "categorical_features": [
+    "gender",
+    "plan",
+    "contract"
+  ],
+  "categorical_modes": [
+    "Female",
+    "Standard",
+    "Month-to-month"
+  ],
+  "categorical_categories": [
+    [
+      "Female",
+      "Male"
+    ],
+    [
+      "Basic",
+      "Premium",
+      "Standard"
+    ],
+    [
+      "Month-to-month",
+      "One year",
+      "Two year"
+    ]
+  ]
+}

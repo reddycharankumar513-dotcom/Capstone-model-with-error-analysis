@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuned Churn Model &amp; Error Analysis</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">Capstone ML Pipeline · Leak-Free CV + Error Diagnostics</span>
+          <h1>Tuned Churn Model &amp; Error Analysis</h1>
+          <p class="subtitle">
+            Interactive evaluation of <strong>Logistic Regression</strong> (<code>C=3</code>, <code>class_weight="balanced"</code>)
+            against the un-tuned baseline on 600 synthetic customer records (480 train / 120 held-out test).
+          </p>
+        </div>
+        <div class="api-status-card" id="apiStatusCard">
+          <span class="status-dot" id="apiStatusDot"></span>
+          <div>
+            <div class="status-label">Inference API</div>
+            <div class="status-value" id="apiStatusText">Checking /api/health…</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="verdict-banner" role="note">
+        <div class="verdict-badge">VERDICT: DO NOT DEPLOY TO REAL CUSTOMERS YET</div>
+        <p>
+          <strong>Why:</strong> <code>customer_churn.csv</code> is synthetic, and tuning yields a trade-off rather than an unqualified win
+          (Test ROC-AUC <code>0.6840 → 0.6843</code>, Accuracy <code>0.6333 → 0.6417</code>, while F1 drops <code>0.7179 → 0.6950</code>).
+          Use this dashboard as an ML engineering demonstration before temporal holdout validation, cost-based threshold selection, and drift monitoring.
+        </p>
+      </div>
+    </header>
+
+    <section class="kpi-grid" id="kpiGrid" aria-label="Model Comparison Metrics">
+      <!-- Populated by app.js -->
+    </section>
+
+    <main class="main-grid">
+      <!-- Live Predictor + Threshold Simulator -->
+      <section class="panel predictor-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Churn Predictor &amp; Threshold Simulator</h2>
+            <p class="panel-sub">Served by <code>POST /api/predict</code> (exact parity with <code>tuned_churn_model.joblib</code>)</p>
+          </div>
+          <div class="preset-buttons">
+            <button type="button" class="btn-chip" data-preset="high">High-Risk Sample</button>
+            <button type="button" class="btn-chip" data-preset="fp">Test False Positive</button>
+            <button type="button" class="btn-chip" data-preset="fn">Test False Negative</button>
+            <button type="button" class="btn-chip" data-preset="low">Low-Risk Sample</button>
+          </div>
+        </div>
+
+        <div class="predictor-layout">
+          <form id="predictForm" class="predict-form">
+            <div class="form-grid">
+              <label class="field">
+                <span>Age</span>
+                <input type="number" name="age" min="18" max="100" step="1" value="41" required />
+              </label>
+              <label class="field">
+                <span>Annual Income ($)</span>
+                <input type="number" name="income" min="0" max="500000" step="100" value="63371" required />
+              </label>
+              <label class="field">
+                <span>Tenure (years)</span>
+                <input type="number" name="tenure_years" min="0" max="50" step="1" value="6" required />
+              </label>
+              <label class="field">
+                <span>Monthly Spend ($)</span>
+                <input type="number" name="monthly_spend" min="0" max="1000" step="0.01" value="80.28" required />
+              </label>
+              <label class="field">
+                <span>Support Calls</span>
+                <input type="number" name="support_calls" min="0" max="20" step="1" value="4" required />
+              </label>
+              <label class="field">
+                <span>Gender</span>
+                <select name="gender">
+                  <option value="Female">Female</option>
+                  <option value="Male">Male</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Plan</span>
+                <select name="plan">
+                  <option value="Basic">Basic</option>
+                  <option value="Standard">Standard</option>
+                  <option value="Premium">Premium</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Contract</span>
+                <select name="contract">
+                  <option value="Month-to-month">Month-to-month</option>
+                  <option value="One year">One year</option>
+                  <option value="Two year">Two year</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="threshold-box">
+              <div class="threshold-header">
+                <label for="thresholdSlider">Decision Threshold</label>
+                <span class="threshold-pill" id="thresholdValue">0.50</span>
+              </div>
+              <input id="thresholdSlider" name="threshold" type="range" min="0.10" max="0.90" step="0.01" value="0.50" />
+              <div class="threshold-scale">
+                <span>0.10 (Catch more churners / higher FP)</span>
+                <span>0.50 (Default)</span>
+                <span>0.90 (Fewer outreach / higher FN)</span>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-primary" id="predictBtn">Run Prediction</button>
+          </form>
+
+          <div class="prediction-output">
+            <div class="prob-card" id="probCard">
+              <div class="prob-header">
+                <span class="prob-label">Predicted Churn Probability</span>
+                <span class="risk-pill" id="riskBadge">—</span>
+              </div>
+              <div class="prob-number" id="probPercent">—</div>
+              <div class="prob-bar-track">
+                <div class="prob-bar-fill" id="probBarFill"></div>
+                <div class="prob-threshold-marker" id="probThresholdMarker" style="left: 50%"></div>
+              </div>
+              <div class="verdict-row">
+                <span>Decision @ threshold <strong id="decisionThreshText">0.50</strong>:</span>
+                <strong id="predictedLabelText">—</strong>
+              </div>
+            </div>
+
+            <div class="contrib-card">
+              <h3>Feature Log-Odds Drivers</h3>
+              <p class="muted-small">Top standardized numeric &amp; one-hot contributions to this customer's score.</p>
+              <div id="contributionsList" class="contrib-list"></div>
+            </div>
+
+            <div class="sim-card">
+              <h3>Test Set Impact @ Threshold <span id="simThreshLabel">0.50</span></h3>
+              <p class="muted-small">Live confusion metrics across the 120 held-out test records.</p>
+              <div class="sim-metrics" id="thresholdSimMetrics"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Confusion Matrices & Coefficients -->
+      <section class="panel split-panel">
+        <div class="sub-panel">
+          <div class="panel-header compact">
+            <div>
+              <h2>Confusion Matrices (Test Set, n=120)</h2>
+              <p class="panel-sub">Tuning cuts False Positives (28 → 20) at the cost of more False Negatives (16 → 23).</p>
+            </div>
+          </div>
+          <div class="cm-grid" id="confusionMatrices"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-header compact">
+            <div>
+              <h2>Model Coefficients (Log-Odds)</h2>
+              <p class="panel-sub">Positive values raise churn probability; negative values reduce it.</p>
+            </div>
+          </div>
+          <div id="coefChart" class="coef-chart"></div>
+        </div>
+      </section>
+
+      <!-- Grouped Error Analysis -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Grouped Error Analysis</h2>
+            <p class="panel-sub">
+              Descriptive FP/FN rates across subgroups. Small groups (<code>n &lt; 15</code>) are unstable and do not imply causation.
+            </p>
+          </div>
+          <div class="tab-group" id="groupFeatureTabs" role="tablist">
+            <button type="button" class="tab-btn active" data-feature="contract">Contract</button>
+            <button type="button" class="tab-btn" data-feature="plan">Plan</button>
+            <button type="button" class="tab-btn" data-feature="gender">Gender</button>
+            <button type="button" class="tab-btn" data-feature="support_calls">Support Calls</button>
+          </div>
+        </div>
+
+        <div class="grouped-layout">
+          <div class="grouped-bars" id="groupedBars"></div>
+          <div class="table-wrap">
+            <table class="data-table" id="groupedTable">
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th>n</th>
+                  <th>Actual Churn Rate</th>
+                  <th>Accuracy</th>
+                  <th>FP</th>
+                  <th>FN</th>
+                  <th>FPR</th>
+                  <th>FNR</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Individual Held-out Error Explorer -->
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Held-Out Test Predictions &amp; Individual Errors (n=120)</h2>
+            <p class="panel-sub">Click any customer row to inspect its features and score in the Live Predictor above.</p>
+          </div>
+          <div class="filter-bar">
+            <div class="tab-group" id="errorTypeFilter">
+              <button type="button" class="tab-btn active" data-filter="all">All (120)</button>
+              <button type="button" class="tab-btn" data-filter="False positive">False Positives (20)</button>
+              <button type="button" class="tab-btn" data-filter="False negative">False Negatives (23)</button>
+              <button type="button" class="tab-btn" data-filter="Correct">Correct (77)</button>
+            </div>
+            <select id="contractFilter" aria-label="Filter by contract">
+              <option value="all">All Contracts</option>
+              <option value="Month-to-month">Month-to-month</option>
+              <option value="One year">One year</option>
+              <option value="Two year">Two year</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap scroll-table">
+          <table class="data-table interactive" id="predictionsTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Error Type</th>
+                <th>Prob</th>
+                <th>Actual</th>
+                <th>Pred</th>
+                <th>Contract</th>
+                <th>Plan</th>
+                <th>Gender</th>
+                <th>Age</th>
+                <th>Tenure</th>
+                <th>Spend</th>
+                <th>Calls</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Leakage controls: Train/test split (80/20 stratified) occurs before tuning; imputation, scaling, and encoding run inside each 3-fold CV training split.</span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

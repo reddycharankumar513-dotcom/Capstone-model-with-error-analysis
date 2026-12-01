@@ -1,5 +1,4 @@
-numpy>=1.24
-pandas>=2.0
-scikit-learn>=1.3
-jupyter>=1.0
-joblib>=1.3
+# Vercel Python serverless functions use Python standard library only
+# to stay well under the 250 MB serverless bundle limit.
+# For running the Jupyter notebook and training/verification scripts locally, install:
+#   pip install -r requirements-ml.txt
