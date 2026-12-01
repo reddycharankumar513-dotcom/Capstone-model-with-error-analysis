@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from urllib.parse import urlparse
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = ROOT / "public"
 API_DIR = ROOT / "api"
 

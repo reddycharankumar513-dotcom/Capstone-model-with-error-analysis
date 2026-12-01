@@ -11,8 +11,8 @@ This repository adds hyperparameter tuning, held-out evaluation, grouped error a
 - `experiment_results.json`: metric summary.
 - `public/`: interactive web dashboard (`index.html`, `styles.css`, `app.js`, `data/dashboard_data.json`).
 - `api/`: Vercel Python serverless functions (`predict.py`, `health.py`, `_predictor.py`, `_data/model_params.json`).
-- `vercel.json`: Vercel deployment configuration.
-- `server.py`: local development server mirroring Vercel routing.
+- `vercel.json`: Vercel deployment configuration (`framework: null`, `public/` static output, `api/*.py` serverless endpoints).
+- `scripts/dev_server.py`: local development server mirroring Vercel routing.
 - `scripts/export_artifacts.py`: exports fitted pipeline weights and evaluation JSONs for the web app.
 - `tests/verify_parity.py`: verifies machine-precision parity between `tuned_churn_model.joblib` and `api/_predictor.py`.
 - `requirements-ml.txt`: ML & Jupyter dependencies for running the notebook and verification scripts locally.
@@ -39,10 +39,10 @@ The notebook and dashboard group false positives and false negatives by `contrac
 
 ## Run locally (Web App & API)
 
-Python 3.10+ (no external packages required to run `server.py`):
+Python 3.10+ (no external packages required to run `scripts/dev_server.py`):
 
 ```bash
-python server.py --port 8000
+python scripts/dev_server.py --port 8000
 ```
 
 Then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
